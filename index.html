@@ -1089,6 +1089,123 @@ body.photo-export-mode.hide-staff-list-on-output .staff-overview-grid { display:
 <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Yeni kayıt</h2><button class="close" id="closeModal" aria-label="Kapat">×</button></div><form id="modalForm"><div class="modal-body" id="modalBody"></div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Vazgeç</button><div class="modal-actions-right"><button type="button" class="btn btn-danger hidden" id="deleteModal">Kaydı sil</button><button type="submit" class="btn btn-primary">Kaydet</button></div></div></form></section></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script id="ablok-cloud-sync">
+/* A Blok · Supabase bulut eşitleme. Arayüze dokunmaz; sunucuya ulaşılamazsa site eskisi gibi çalışır.
+   İki cihaz aynı anda farklı alanları kaydederse üç yönlü birleştirme (ortak sürüm / bu cihaz / bulut) ile ikisi de korunur.
+   Aynı alan iki cihazda farklı değiştirilirse son kaydeden cihaz kazanır. */
+(function(){
+  var URL_='https://unfzglixhflwqqbjjjyj.supabase.co/rest/v1/shared_app_state';
+  var KEY='sb_publishable_TK_Ct52z6wtgG8UutPYMTw_mc4kaxsH';
+  var ROW='ablok-main', DK='ameliyathanePlanlamaABlokV1', MK='ablokCloudMeta', BK='ablokCloudBase', BACKUP='ablokLocalBackupBeforeCloud';
+  var ls=window.localStorage, origSet=Storage.prototype.setItem;
+  var H={'apikey':KEY,'Content-Type':'application/json'};
+  function rd(k){try{var v=ls.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+  function wr(k,v){try{origSet.call(ls,k,typeof v==='string'?v:JSON.stringify(v))}catch(e){}}
+  var meta=rd(MK)||{};if(!meta.client)meta.client='c'+Math.random().toString(36).slice(2,10);wr(MK,meta);
+  function isObj(x){return x!==null&&typeof x==='object'&&!Array.isArray(x)}
+  function deq(a,b){
+    if(a===b)return true;
+    if(Array.isArray(a)){if(!Array.isArray(b)||a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(!deq(a[i],b[i]))return false;return true}
+    if(isObj(a)&&isObj(b)){var ka=Object.keys(a),kb=Object.keys(b);if(ka.length!==kb.length)return false;for(var j=0;j<ka.length;j++){if(!Object.prototype.hasOwnProperty.call(b,ka[j])||!deq(a[ka[j]],b[ka[j]]))return false}return true}
+    return false;
+  }
+  function idArr(a){if(!Array.isArray(a))return false;var seen={};for(var i=0;i<a.length;i++){var x=a[i];if(!isObj(x)||typeof x.id!=='string'||!x.id||seen[x.id])return false;seen[x.id]=1}return true}
+  function m3(b,l,r){
+    if(deq(l,r))return l; if(deq(b,l))return r; if(deq(b,r))return l;
+    if(isObj(l)&&isObj(r)){
+      var bb=isObj(b)?b:{},out={},keys=Object.keys(l).concat(Object.keys(r).filter(function(k){return !Object.prototype.hasOwnProperty.call(l,k)}));
+      keys.forEach(function(k){var v=m3(bb[k],l[k],r[k]);if(v!==undefined)out[k]=v});
+      return out;
+    }
+    if(idArr(l)&&idArr(r)){
+      var bm={},lm={},rm={};
+      (idArr(b)?b:[]).forEach(function(x){bm[x.id]=x});l.forEach(function(x){lm[x.id]=x});r.forEach(function(x){rm[x.id]=x});
+      var res=[];
+      l.forEach(function(x){
+        if(rm[x.id])res.push(m3(bm[x.id],x,rm[x.id]));
+        else if(!(bm[x.id]&&deq(bm[x.id],x)))res.push(x); /* diğer cihazda silinmediyse ya da burada değiştiyse kalsın */
+      });
+      r.forEach(function(x,i){
+        if(lm[x.id])return;
+        if(bm[x.id]&&deq(bm[x.id],x))return; /* bu cihazda silinmiş */
+        var pos=0;for(var j=i-1;j>=0;j--){var idx=-1;for(var q=0;q<res.length;q++)if(res[q].id===r[j].id){idx=q;break}if(idx>=0){pos=idx+1;break}}
+        res.splice(pos,0,x);
+      });
+      return res;
+    }
+    return l; /* aynı alan iki cihazda farklı değişti: son kaydeden kazanır */
+  }
+  /* "rooms" bu cihazda açık olan günün görünümüdür; asıl kayıt dailyRooms içindedir. */
+  function core(s){if(!isObj(s))return s;var o={};Object.keys(s).forEach(function(k){if(k!=='rooms')o[k]=s[k]});return o}
+  function mergeState(b,l,r){var m=m3(core(b),core(l),core(r));m=isObj(m)?Object.assign({},m):{};m.rooms=l.rooms;return m}
+  function idle(){
+    var a=document.activeElement;
+    if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;
+    var mb=document.getElementById('modalBackdrop');
+    if(mb&&mb.classList.contains('open'))return false;
+    return true;
+  }
+  function getRow(cols){
+    return fetch(URL_+'?id=eq.'+ROW+'&select='+cols,{headers:H,cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){return a[0]||null});
+  }
+  function write(row,rev,state){
+    var body={state:state,revision:rev+1,updated_at:new Date().toISOString(),updated_by:meta.client};
+    var hdr=Object.assign({Prefer:'return=representation'},H);
+    var req=row
+      ?fetch(URL_+'?id=eq.'+ROW+'&revision=eq.'+rev,{method:'PATCH',headers:hdr,body:JSON.stringify(body)})
+      :fetch(URL_,{method:'POST',headers:hdr,body:JSON.stringify(Object.assign({id:ROW},body))});
+    return req.then(function(r){if(r.status===409)return false;if(!r.ok)throw 0;return r.json().then(function(a){return !!(a&&a.length)})});
+  }
+  var timer=null,running=false,again=false;
+  function schedule(ms){clearTimeout(timer);timer=setTimeout(sync,ms==null?1500:ms)}
+  function sync(){
+    if(running){again=true;return}
+    if(!navigator.onLine)return;
+    running=true;again=false;
+    var raw=ls.getItem(DK),local=null;try{local=raw?JSON.parse(raw):null}catch(e){}
+    var base=rd(BK);
+    getRow('revision').then(function(head){
+      /* Hızlı yol: bulut değişmemiş ve bu cihazda yeni kayıt yoksa bir şey yapma */
+      if(head&&base&&local&&meta.rev===head.revision&&deq(core(local),core(base)))return;
+      return getRow('state,revision').then(function(row){
+        var remote=row&&isObj(row.state)&&Object.keys(row.state).length?row.state:null;
+        var rev=row?row.revision:0,merged;
+        if(!remote){if(!local)return;merged=local}
+        else if(!local)merged=remote;
+        else if(!base){ /* bu cihaz ilk kez eşitleniyor: bulut esas alınır, yerel veri yedeklenir */
+          if(!deq(core(local),core(remote)))wr(BACKUP,raw);
+          merged=Object.assign({},remote,{rooms:local.rooms});
+        }
+        else merged=mergeState(base,local,remote);
+        var needPush=!remote||!deq(core(merged),core(remote));
+        var needApply=!local||!deq(core(merged),core(local));
+        var step=needPush?write(row,rev,merged):Promise.resolve(true);
+        return step.then(function(ok){
+          if(!ok){again=true;return} /* başka cihaz araya girdi: yeniden birleştir */
+          meta.rev=needPush?rev+1:rev;wr(MK,meta);
+          if(ls.getItem(DK)!==raw){again=true;return} /* bu sırada yeni yerel kayıt oldu */
+          if(!needApply){wr(BK,merged);return}
+          if(!idle()){setTimeout(function(){schedule(0)},3000);return} /* kullanıcı yazarken ekranı yenileme */
+          wr(DK,merged);wr(BK,merged);
+          var applied=false;try{applied=!!(window.__ablokApplyCloud&&window.__ablokApplyCloud())}catch(e){}
+          if(!applied)location.reload();
+        });
+      });
+    }).catch(function(){}).then(function(){running=false;if(again)schedule(800)});
+  }
+  Storage.prototype.setItem=function(k,v){
+    var r=origSet.apply(this,arguments);
+    if(this===ls&&k===DK)schedule();
+    return r;
+  };
+  window.addEventListener('online',function(){schedule(0)});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)schedule(0)});
+  setInterval(function(){if(!document.hidden)sync()},15000);
+  window.__ablokCloudSync={sync:sync,m3:m3,mergeState:mergeState};
+  schedule(0);
+})();
+</script>
+
 <script>
 (function(){
   'use strict';
@@ -1794,6 +1911,8 @@ body.photo-export-mode.hide-staff-list-on-output .staff-overview-grid { display:
     saveData(data.settings.quickNameMode?'Kısa isim ekleme açıldı':'Kısa isim ekleme kapatıldı');
   }
   function renderAll(){syncMetadata();syncQuickNameToggle();renderRoster();renderSchedule();renderNotes();renderMultiPickers();renderStaffSummary();syncPrintStaffToggle()}
+  /* Bulut eşitlemesi: birleştirilmiş kaydı sayfayı yenilemeden yükle; açık günün oda planı dailyRooms'tan alınır. */
+  window.__ablokApplyCloud=function(){const k=currentPlanKey||activeKey();const prevRooms=data.rooms;data=loadData();data.rooms=(data.dailyRooms&&Object.prototype.hasOwnProperty.call(data.dailyRooms,k))?normalizeRoomSnapshot(data.dailyRooms[k]):prevRooms;renderAll();return true};
   function addRosterRow(){data.rooms.push({id:makeId('r'),name:'',groupLabel:'Ek satır',expert:'',assistant:'',rotation:''});saveData('Oda satırı eklendi')}
   function openModal(title,body,editing=false){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBackdrop').classList.add('open');$('modalBackdrop').setAttribute('aria-hidden','false');$('deleteModal').classList.toggle('hidden',!editing);$('cancelModal').textContent='Vazgeç';const submit=$('modalForm').querySelector('button[type="submit"]');if(submit)submit.classList.remove('hidden');setTimeout(()=>{const input=$('modalBody').querySelector('input,select,textarea');if(input)input.focus()},20)}
   function closeModal(){$('modalBackdrop').classList.remove('open');$('modalBackdrop').setAttribute('aria-hidden','true');$('modalForm').onsubmit=null;editingEvent=null}
