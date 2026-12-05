@@ -1016,10 +1016,10 @@ body.photo-export-mode.hide-staff-list-on-output .staff-overview-grid { display:
     <div class="toolbar-title"><div class="mark" aria-hidden="true">A</div><div><h1>A Blok Ameliyathane</h1><p>Günlük planlama</p></div></div>
     <div class="top-utility-actions">
       <button class="btn btn-primary utility-install" id="installAppBtn" type="button" hidden>Uygulamayı Yükle</button>
-      <button class="btn utility-btn utility-clear" id="clearEverythingBtn" type="button" title="Yalnızca seçili tarihin verilerini temizle; diğer tarihler ve personel envanteri korunur">Bugünü Temizle</button>
-      <button class="btn utility-btn utility-reset" id="fullResetBtn" type="button" title="Personel listesi korunarak tüm planlama verilerini ve geçmişi temizle">RESET</button>
       <button class="btn" id="printBtn" type="button">Yazdır / PDF</button>
       <button class="btn" id="togglePrintStaffBtn" type="button" aria-pressed="true">Personel listesi: yazdırmada göster</button>
+      <button class="btn utility-btn utility-clear" id="clearEverythingBtn" type="button" title="Yalnızca seçili tarihin verilerini temizle; diğer tarihler ve personel envanteri korunur">Bugünü Temizle</button>
+      <button class="btn utility-btn utility-reset" id="fullResetBtn" type="button" title="Personel listesi korunarak tüm planlama verilerini ve geçmişi temizle">RESET</button>
     </div>
     <div class="legacy-actions hidden" aria-hidden="true">
       <button class="btn" id="manageStaffBtn" type="button">Personel listesi</button>
@@ -1234,8 +1234,6 @@ body.photo-export-mode.hide-staff-list-on-output .staff-overview-grid { display:
     {id:'ab-assistant-1',name:'Ökkeş Başak',role:'Asistan',rotation:''},
     {id:'ab-assistant-2',name:'Hilal Koruk',role:'Asistan',rotation:''},
     {id:'ab-assistant-3',name:'İhsan Yüksel',role:'Asistan',rotation:''},
-    {id:'ab-assistant-4',name:'Mehmet Şenyıl',role:'Asistan',rotation:''},
-    {id:'ab-assistant-5',name:'Büşra Öner Akbalık',role:'Asistan',rotation:''},
     {id:'ab-assistant-6',name:'İpek Keser',role:'Asistan',rotation:''},
     {id:'ab-assistant-7',name:'Ayşe Çiçek',role:'Asistan',rotation:''},
     {id:'ab-assistant-8',name:'Anıl Biçer',role:'Asistan',rotation:''},
@@ -1434,7 +1432,9 @@ body.photo-export-mode.hide-staff-list-on-output .staff-overview-grid { display:
     data.rooms=data.rooms.map((r,i)=>({...r,groupLabel:r.groupLabel||ROOM_GROUPS[i]?.label||'Ek satır'}));
     if(data.settings){data.settings.roomGroupsVersion=19;data.settings.aBlockFourRowsInitialized=true;}
   }
-  $('planDate').value=today();
+  /* Açılışta bir sonraki iş günü gelsin: yalnızca cumartesi ve pazar atlanır. */
+  const nextWorkday=()=>{const d=new Date();d.setHours(12,0,0,0);do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  $('planDate').value=nextWorkday();
   function activeKey(){return ($('planDate').value||today())+'|'+$('blockSelect').value}
   function ensureDailyRoomArchive(){if(!data.dailyRooms||typeof data.dailyRooms!=='object'||Array.isArray(data.dailyRooms))data.dailyRooms={};}
   function normalizeRoomSnapshot(snapshot){
@@ -3337,6 +3337,16 @@ body.photo-export-mode .schedule .event-name {
     border-right: 2px solid #000 !important; border-bottom: 2px solid #000 !important; box-shadow: none !important; outline: 0 !important; }
   html body table.schedule .doctor-row td, html body table.schedule .doctor-row th { background: #fff !important; }
 }
+</style>
+<style id="top-buttons-equal-height">
+/* Üst butonlar: hepsi aynı yükseklikte; sıra: Yükle, Yazdır, Personel listesi, Bugünü Temizle, RESET (en sağda). */
+.top-utility-actions { align-items: stretch !important; }
+.top-utility-actions > .btn {
+  height: 38px !important; min-height: 38px !important; box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.1 !important;
+}
+.top-utility-actions > .btn[hidden] { display: none !important; }
 </style>
 </body>
 </html>
