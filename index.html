@@ -2834,6 +2834,49 @@ body.photo-export-mode .schedule .doctor-row .multi-picker-label { text-align:ce
 }
 </style>
 
+<style id="hover-and-print-names-2026-12-05">
+/* Ekran: üst not alanındaki satırların üzerine gelince açık mavi vurgu. */
+@media screen {
+  .bottom-notes.top-notes .note-field { border-radius: 6px; transition: background-color .12s ease; }
+  .bottom-notes.top-notes .note-field:hover { background-color: #e6f1fd !important; }
+  /* Gün içi program: boş hücrelerdeki + gizli; üzerine gelince açık mavi zeminde + görünsün. */
+  .schedule td.drop-target .add-cell:not(.quick-add-service):not(.quick-add-opu) {
+    opacity: 0 !important; background: transparent !important; border-color: transparent !important;
+    transition: opacity .12s ease, background-color .12s ease;
+  }
+  .schedule td.drop-target:hover .add-cell:not(.quick-add-service):not(.quick-add-opu),
+  .schedule td.drop-target .add-cell:not(.quick-add-service):not(.quick-add-opu):focus-visible {
+    opacity: 1 !important; background: #e3effc !important; border-color: #9cc3ec !important; color: #24538a !important;
+  }
+}
+/* Yazdırma: odalardaki uzman/asistan hekim isimleri ve Gün İçi Program'daki Hekim satırı daha büyük (13 px). */
+@media print {
+  .roster td:nth-child(2) select,
+  .roster td:nth-child(3) select,
+  .schedule .doctor-row .multi-picker-trigger,
+  .schedule .doctor-row .multi-picker-label,
+  .schedule .doctor-row .multi-picker-badge {
+    font-size: 13px !important;
+    line-height: 1.15 !important;
+  }
+}
+</style>
+<style id="print-crisp-schedule-and-equal-staff-labels">
+@media print {
+  /* Gün İçi Program: tek, keskin, siyah çizgiler; yuvarlak köşe ve kırpma yok. */
+  .schedule-wrap { overflow: visible !important; border-radius: 0 !important; }
+  .schedule { border-collapse: separate !important; border-spacing: 0 !important; border-radius: 0 !important; overflow: visible !important;
+    border: 0 !important; border-top: 1px solid #000 !important; border-left: 1px solid #000 !important; }
+  .schedule th, .schedule td { border: 0 !important; border-right: 1px solid #000 !important; border-bottom: 1px solid #000 !important;
+    border-radius: 0 !important; box-shadow: none !important; outline: 0 !important; }
+  /* Personel kutuları: Uzman Hekim ve Asistan Hekim başlıkları ile kutular aynı boyutta. */
+  .staff-overview-grid { align-items: stretch !important; }
+  .staff-overview-column > .meta-label,
+  .staff-overview-head > .meta-label {
+    font-size: 11px !important; font-weight: 800 !important; line-height: 1.2 !important; margin: 0 0 2px 0 !important;
+  }
+}
+</style>
 <script id="a-blok-pwa-bootstrap">
 (() => {
   const splash = document.getElementById('splashScreen');
@@ -3268,5 +3311,32 @@ body.photo-export-mode .schedule .event-name {
 @media print{.event-delete{display:none!important}}
 </style>
 
+<style id="print-staff-names-13px">
+/* Yazdırma: personel listesinden sayfaya eklenen tüm hekim isimleri 13 px (başlıklar ve Ders metni hariç). */
+@media print {
+  .bottom-notes.top-notes .note-field .multi-picker-trigger,
+  .bottom-notes.top-notes .note-field .multi-picker-label,
+  .bottom-notes.top-notes .note-field select,
+  .bottom-notes.top-notes #noteClinicA,
+  .bottom-notes.top-notes #noteClinicC,
+  .roster td:nth-child(2) select,
+  .roster td:nth-child(3) select,
+  .schedule .doctor-row .multi-picker-trigger,
+  .schedule .doctor-row .multi-picker-label {
+    font-size: 13px !important;
+    line-height: 1.15 !important;
+  }
+}
+</style>
+<style id="print-schedule-uniform-lines">
+/* Yazdırma önizlemesinde çizgiler bazı yerde koyu, bazı yerde ince görünmesin: Gün İçi Program'da tek tip 2 px siyah çizgi, Hekim satırı beyaz zemin. */
+@media print {
+  html body table.schedule { border-collapse: separate !important; border-spacing: 0 !important; border: 0 !important;
+    border-top: 2px solid #000 !important; border-left: 2px solid #000 !important; border-radius: 0 !important; }
+  html body table.schedule th, html body table.schedule td { border: 0 !important;
+    border-right: 2px solid #000 !important; border-bottom: 2px solid #000 !important; box-shadow: none !important; outline: 0 !important; }
+  html body table.schedule .doctor-row td, html body table.schedule .doctor-row th { background: #fff !important; }
+}
+</style>
 </body>
 </html>
