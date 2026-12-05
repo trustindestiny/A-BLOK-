@@ -1753,8 +1753,8 @@ body.photo-export-mode.hide-staff-list-on-output .staff-overview-grid { display:
       if(el.dataset.roleNote){el.innerHTML='<option value=""></option>'+staffOptions(el.dataset.roleNote,value).replace('<option value=""></option>','');}
       el.value=value;
       if(el.id==='noteLessons'){
-        el.style.height='auto';
-        el.style.height=Math.max(24,el.scrollHeight+2)+'px';
+        el.style.setProperty('height','auto','important');
+        el.style.setProperty('height',Math.max(24,el.scrollHeight+2)+'px','important');
       }
     });
     document.querySelectorAll('[data-clinic-note-input]').forEach(input=>{
@@ -2301,6 +2301,12 @@ body.photo-export-mode.hide-staff-list-on-output .staff-overview-grid { display:
       if(event)startInlineEditor(cell,event);
       return;
     }
+    /* Hücrede yazılı bir kayıt varsa hücrenin boş kısmına tıklamak da yeni ekleme değil, düzenleme açsın. */
+    if(!cell.querySelector('.schedule-inline-editor')){
+      const date=$('planDate').value||today(),block=$('blockSelect').value;
+      const existingInCell=data.events.find(e=>e.date===date&&e.block===block&&e.time===cell.dataset.time&&e.service===service&&eventMatches(e));
+      if(existingInCell){startInlineEditor(cell,existingInCell);return}
+    }
     if(addButton||ev.target===cell){
       if(service==='OPU')addQuickScheduleEvent(cell,'OPU');
       else startInlineEditor(cell,null);
@@ -2412,22 +2418,22 @@ body.photo-export-mode.hide-staff-list-on-output .staff-overview-grid { display:
   $('planDate').addEventListener('change',switchDailyPlan);
   $('blockSelect').addEventListener('change',switchDailyPlan);$('eventSearch').addEventListener('input',renderSchedule);
 
-  // Ders alanında Enter kaydeder; Ctrl+Enter yeni satır ekler.
+  // Ders alanında Enter (ve Ctrl+Enter) alt satıra geçer; alan yazdıkça büyür ve her değişiklik kaydedilir.
   const lessonsField=$('noteLessons');
   if(lessonsField){
     lessonsField.addEventListener('keydown',ev=>{
-      if(ev.key==='Enter'&&ev.ctrlKey){
+      if(ev.key==='Enter'&&!ev.isComposing){
+        ev.stopPropagation();
         ev.preventDefault();
         const start=lessonsField.selectionStart,end=lessonsField.selectionEnd;
         lessonsField.setRangeText('\n',start,end,'end');
         lessonsField.dispatchEvent(new Event('input',{bubbles:true}));
-        lessonsField.style.height='auto';lessonsField.style.height=Math.max(24,lessonsField.scrollHeight+2)+'px';
+        lessonsField.style.setProperty('height','auto','important');lessonsField.style.setProperty('height',Math.max(24,lessonsField.scrollHeight+2)+'px','important');
         return;
       }
-      if(ev.key==='Enter'){ev.preventDefault();lessonsField.blur();}
     });
     lessonsField.addEventListener('input',()=>{
-      lessonsField.style.height='auto';lessonsField.style.height=Math.max(24,lessonsField.scrollHeight+2)+'px';
+      lessonsField.style.setProperty('height','auto','important');lessonsField.style.setProperty('height',Math.max(24,lessonsField.scrollHeight+2)+'px','important');
       currentNotes().lessons=lessonsField.value;
       try{persistToStorage();$('saveStatus').textContent='Ders notu kaydedildi · '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}catch(e){}
     });

@@ -1,4 +1,4 @@
-const CACHE_NAME = "a-blok-pwa-v16";
+const CACHE_NAME = "a-blok-pwa-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
